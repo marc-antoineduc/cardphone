@@ -96,8 +96,9 @@ Priority: optional
 Description: Phone calls over SIP for CardputerZero
  A background service keeps baresip registered to a SIP provider
  (tested with voip.ms). Incoming call screen over the home screen,
- dialer, call history and do-not-disturb, on the CardputerZero
- screen and keyboard.
+ dialer, texts, contacts, call history, caller name and
+ do-not-disturb, on the CardputerZero screen and keyboard. The SIP
+ account is set up in the app (Settings > SIP account).
 EOF
 
 # Pour chaque utilisateur qui fait tourner le lanceur : on (re)lance son service CardPhone
@@ -128,6 +129,12 @@ fi
 exit 0
 EOF
 chmod 755 "$PKG/DEBIAN/postinst" "$PKG/DEBIAN/prerm"
+
+# Droits propres quel que soit le umask : dossiers 755, fichiers 644, programmes 755
+find "$PKG" -type d -exec chmod 755 {} +
+find "$PKG" -type f -exec chmod 644 {} +
+chmod 755 "$PKG/$LAUNCH/bin/$NAME" "$PKG/$LAUNCH/lib/$NAME/setup_voipms.sh" \
+          "$PKG/DEBIAN/postinst" "$PKG/DEBIAN/prerm"
 
 mkdir -p "$ROOT/build"
 dpkg-deb --root-owner-group --build "$PKG" "$OUT"

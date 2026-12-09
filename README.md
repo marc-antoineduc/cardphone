@@ -197,7 +197,9 @@ Les captures du store (`screenshots\`, en anglais) viennent de `--lang en`.
    (`store.screenshots` de `app-builder.json`, 320×170) dans `screenshots\`.
 3. `deploy.cmd`, puis sur le Zero : `bash ~/cardphone/packaging/build_deb.sh` → `build/cardphone_<version>_arm64.deb`
 4. Pour tester le paquet, retire d'abord la version de développement (`uninstall.sh`), puis
-   `sudo dpkg -i ~/cardphone/build/cardphone_<version>_arm64.deb`
+   `sudo dpkg -i ~/cardphone/build/cardphone_<version>_arm64.deb`. Le service tourne alors depuis
+   `/usr/share/APPLaunch/lib/cardphone` : `deploy.cmd` ne le change plus. Pour revenir au développement :
+   `sudo dpkg -r cardphone`, puis `bash ~/cardphone/install.sh` (tes réglages, ton compte et l'historique restent).
 5. Publie avec `czdev` ([CardputerZero-AppBuilder](https://github.com/m5stack/CardputerZero-AppBuilder)) :
    `./czdev login`, puis `./czdev publish --deb build/cardphone_<version>_arm64.deb`. Le store vérifie la
    fiche (catégories de sa liste, captures 320×170, pas de `TODO`). La **première** version attend une courte

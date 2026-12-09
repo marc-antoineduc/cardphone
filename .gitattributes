@@ -1,0 +1,5 @@
+# Fins de ligne Linux (LF) partout : les scripts .sh et .py tournent sur le Cardputer.
+* text=auto eol=lf
+# Sauf le .cmd, lu par Windows
+*.cmd text eol=crlf
+*.png binary

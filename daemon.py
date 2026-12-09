@@ -845,11 +845,29 @@ def start_socket_server(service):
     return server
 
 
+def wait_for_user_session(timeout=180):
+    """Installé par le paquet, le service est un service *système* qui tourne sous ton
+    utilisateur (cardphone@<toi>.service) : il ne reçoit pas XDG_RUNTIME_DIR, le dossier de ta
+    session (/run/user/<uid>) où vivent PipeWire (le son) et la socket de CardPhone.
+    On le retrouve, et au démarrage on attend que la session et PipeWire soient prêts."""
+    if os.environ.get("XDG_RUNTIME_DIR"):
+        return                       # service utilisateur (installation de développement)
+    run_dir = Path(f"/run/user/{os.getuid()}")
+    os.environ["XDG_RUNTIME_DIR"] = str(run_dir)   # pour baresip (son) et wpctl (volume)
+    deadline = time.time() + timeout
+    while time.time() < deadline and not (run_dir / "pipewire-0").exists():
+        time.sleep(1)
+    if not run_dir.is_dir():
+        log(f"Pas de session pour l'utilisateur ({run_dir}) : le service va réessayer.")
+        sys.exit(1)                  # systemd relance le service (Restart=always)
+
+
 def main():
     if "--status" in sys.argv:  # petit outil : python3 daemon.py --status
         from common import send_command
         print(json.dumps(send_command("state"), indent=2, ensure_ascii=False))
         return
+    wait_for_user_session()
     PhoneService().serve()
 
 

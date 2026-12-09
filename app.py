@@ -11,7 +11,8 @@ Sur le PC :
     python app.py --preview DOSSIER [--lang fr]   # images PNG de chaque écran, données d'exemple
 
 L'appli ne parle pas à baresip : elle demande au service (daemon.py) par une socket Unix.
-Le service doit donc tourner :  systemctl --user status cardphone
+Le service doit donc tourner :  systemctl status 'cardphone@*'  (paquet)
+                                ou systemctl --user status cardphone  (développement)
 
 Touches : ← → pages · chiffres : composer · Entrée : appeler / répondre ·
 Esc : raccrocher / refuser (ou quitter hors appel) · M : micro · ↑ ↓ : volume pendant l'appel ·

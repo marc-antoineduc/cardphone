@@ -57,7 +57,7 @@ class AccountEditor:
             return "later", COLORS["gold"], tr("Saved"), tr("It connects after the call.")
         if not self.app.service_ok:
             return "stopped", COLORS["red"], tr("Service stopped"), \
-                tr("Start it in Settings, or: systemctl --user start cardphone")
+                tr("Start it in Settings, or restart the Cardputer.")
         if elapsed >= WAIT_BEFORE_TRUST:
             if st.get("registered"):
                 return "ok", COLORS["green"], tr("Connected"), st.get("aor", "").replace("sip:", "")

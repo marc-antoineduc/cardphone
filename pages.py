@@ -147,7 +147,7 @@ class PhonePage(Page):
         st, app = self.app.state or {}, self.app
         if not app.service_ok:
             color, label, sub = COLORS["red"], tr("Service stopped"), \
-                tr("Start it in Settings, or: systemctl --user start cardphone")
+                tr("Start it in Settings, or restart the Cardputer.")
         elif st.get("service") == "no_account":
             color, label, sub = COLORS["orange"], tr("No SIP account"), \
                 tr("Press ↵ to add your SIP account.")
@@ -342,7 +342,7 @@ class SettingsPage(Page):
     title = "Settings"
     ROWS = ["lang", "caller_name", "dnd", "auto_open", "sms_open", "volume", "service", "account"]
     ROW_H = 18
-    VERSION = "0.4.0"
+    VERSION = "0.4.1"
 
     def __init__(self, app):
         super().__init__(app)

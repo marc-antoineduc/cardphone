@@ -38,8 +38,8 @@ T = {
     "No SIP account": {"fr": "Aucun compte SIP"},
     "Press ↵ to add your SIP account.": {"fr": "Appuie sur ↵ pour ajouter ton compte SIP."},
     "add account": {"fr": "ajouter le compte"},
-    "Start it in Settings, or: systemctl --user start cardphone": {
-        "fr": "Démarre-le dans Réglages, ou : systemctl --user start cardphone"},
+    "Start it in Settings, or restart the Cardputer.": {
+        "fr": "Démarre-le dans Réglages, ou redémarre le Cardputer."},
     "Do not disturb": {"fr": "Ne pas déranger"},
     "Number to call": {"fr": "Numéro à appeler"},
     "Type a number": {"fr": "Tape un numéro"},

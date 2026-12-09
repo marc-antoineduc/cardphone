@@ -10,7 +10,12 @@
 #   /usr/share/APPLaunch/lib/cardphone/*.py              le code (appli + service)
 #   /usr/share/APPLaunch/applications/cardphone.desktop  la fiche de l'appli
 #   /usr/share/APPLaunch/share/images/cardphone.png      l'icône du menu
-#   /usr/lib/systemd/user/cardphone.service              le service qui reçoit les appels
+#   /usr/lib/systemd/system/cardphone@.service           le service qui reçoit les appels
+#
+# Le service : le store n'accepte que les services *système* qui tournent sous un utilisateur
+# normal (User=). cardphone@.service est un modèle : postinst active cardphone@<utilisateur>
+# pour l'utilisateur du lanceur (User=%i), et daemon.py retrouve sa session (/run/user/<uid>).
+#   État :     systemctl status 'cardphone@*'       Journal :  journalctl -u 'cardphone@*' -f
 #
 # Avant de tester le paquet sur un Zero où la version de développement est installée,
 # retire-la :  bash ~/cardphone/uninstall.sh   (sinon son service passe avant celui du paquet).
@@ -29,7 +34,7 @@ PKG="$ROOT/build/pkg"
 OUT="$ROOT/build/${NAME}_${VERSION}_arm64.deb"
 
 rm -rf "$PKG"
-mkdir -p "$PKG/DEBIAN" "$PKG/$LAUNCH/bin" "$PKG/$LAUNCH/lib/$NAME" "$PKG/usr/lib/systemd/user" \
+mkdir -p "$PKG/DEBIAN" "$PKG/$LAUNCH/bin" "$PKG/$LAUNCH/lib/$NAME" "$PKG/usr/lib/systemd/system" \
          "$PKG/$LAUNCH/applications" "$PKG/$LAUNCH/share/images"
 
 echo "1/5  Code"
@@ -60,14 +65,15 @@ Categories=Utility;Network;
 StartupNotify=false
 EOF
 
-echo "3/5  Service d'arrière-plan"
-cat > "$PKG/usr/lib/systemd/user/$NAME.service" <<EOF
+echo "3/5  Service d'arrière-plan (cardphone@<utilisateur>, jamais root)"
+cat > "$PKG/usr/lib/systemd/system/$NAME@.service" <<EOF
 [Unit]
-Description=CardPhone : baresip + appels entrants
-After=pipewire-pulse.service network-online.target
-Wants=pipewire-pulse.service
+Description=CardPhone : baresip + appels entrants (utilisateur %i)
+After=network-online.target sound.target
+Wants=network-online.target
 
 [Service]
+User=%i
 ExecStart=/usr/bin/python3 /$LAUNCH/lib/$NAME/daemon.py
 WorkingDirectory=/$LAUNCH/lib/$NAME
 Environment=PYTHONUNBUFFERED=1
@@ -75,7 +81,7 @@ Restart=always
 RestartSec=3
 
 [Install]
-WantedBy=default.target
+WantedBy=multi-user.target
 EOF
 
 echo "4/5  Icône (même taille que la boussole si elle existe, sinon 64 px)"
@@ -101,17 +107,26 @@ Description: Phone calls over SIP for CardputerZero
  account is set up in the app (Settings > SIP account).
 EOF
 
-# Pour chaque utilisateur qui fait tourner le lanceur : on (re)lance son service CardPhone
-# et on redémarre son lanceur pour qu'il voie la nouvelle icône.
+# Pour chaque utilisateur qui fait tourner le lanceur (sinon l'utilisateur 1000) : on active
+# son service CardPhone (cardphone@<utilisateur>) et on redémarre son lanceur pour la nouvelle icône.
 cat > "$PKG/DEBIAN/postinst" <<'EOF'
 #!/bin/sh
 set -e
-systemctl --global enable cardphone.service >/dev/null 2>&1 || true
+users=""
 for uid in $(pgrep -f APPLaunch -d ' ' 2>/dev/null | xargs -r -n1 ps -o uid= -p 2>/dev/null | sort -u); do
-  user="$(id -nu "$uid" 2>/dev/null)" || continue
-  as_user() { runuser -u "$user" -- env XDG_RUNTIME_DIR="/run/user/$uid" "$@" 2>/dev/null || true; }
+  u="$(id -nu "$uid" 2>/dev/null)" && [ "$uid" != 0 ] && users="$users $u"
+done
+[ -n "$users" ] || users="$(getent passwd 1000 | cut -d: -f1)"
+# Version 0.4.0 : le service était un service utilisateur (systemd --user)
+systemctl --global disable cardphone.service >/dev/null 2>&1 || true
+systemctl daemon-reload >/dev/null 2>&1 || true
+for user in $users; do
+  uid="$(id -u "$user")"
+  as_user() { runuser -u "$user" -- env XDG_RUNTIME_DIR="/run/user/$uid" "$@" >/dev/null 2>&1 || true; }
+  as_user systemctl --user stop cardphone.service
   as_user systemctl --user daemon-reload
-  as_user systemctl --user restart cardphone.service
+  systemctl enable "cardphone@$user.service" >/dev/null 2>&1 || true
+  systemctl restart "cardphone@$user.service" >/dev/null 2>&1 || true
   as_user systemctl --user restart APPLaunch.service
 done
 exit 0
@@ -120,21 +135,26 @@ cat > "$PKG/DEBIAN/prerm" <<'EOF'
 #!/bin/sh
 set -e
 if [ "$1" = remove ] || [ "$1" = purge ]; then
-  for uid in $(pgrep -f APPLaunch -d ' ' 2>/dev/null | xargs -r -n1 ps -o uid= -p 2>/dev/null | sort -u); do
-    user="$(id -nu "$uid" 2>/dev/null)" || continue
-    runuser -u "$user" -- env XDG_RUNTIME_DIR="/run/user/$uid" systemctl --user stop cardphone.service 2>/dev/null || true
+  for unit in $(systemctl list-units --all --plain --no-legend 'cardphone@*.service' 2>/dev/null | awk '{print $1}') \
+              $(cd /etc/systemd/system/multi-user.target.wants 2>/dev/null && ls cardphone@*.service 2>/dev/null); do
+    systemctl disable --now "$unit" >/dev/null 2>&1 || true
   done
-  systemctl --global disable cardphone.service >/dev/null 2>&1 || true
 fi
 exit 0
 EOF
-chmod 755 "$PKG/DEBIAN/postinst" "$PKG/DEBIAN/prerm"
+cat > "$PKG/DEBIAN/postrm" <<'EOF'
+#!/bin/sh
+set -e
+systemctl daemon-reload >/dev/null 2>&1 || true
+exit 0
+EOF
+chmod 755 "$PKG/DEBIAN/postinst" "$PKG/DEBIAN/prerm" "$PKG/DEBIAN/postrm"
 
 # Droits propres quel que soit le umask : dossiers 755, fichiers 644, programmes 755
 find "$PKG" -type d -exec chmod 755 {} +
 find "$PKG" -type f -exec chmod 644 {} +
 chmod 755 "$PKG/$LAUNCH/bin/$NAME" "$PKG/$LAUNCH/lib/$NAME/setup_voipms.sh" \
-          "$PKG/DEBIAN/postinst" "$PKG/DEBIAN/prerm"
+          "$PKG/DEBIAN/postinst" "$PKG/DEBIAN/prerm" "$PKG/DEBIAN/postrm"
 
 mkdir -p "$ROOT/build"
 dpkg-deb --root-owner-group --build "$PKG" "$OUT"

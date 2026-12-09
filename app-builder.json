@@ -1,6 +1,6 @@
 {
   "package_name": "cardphone",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "app_name": "CardPhone",
   "bin_name": "cardphone",
   "description": "Phone calls and texts on your CardputerZero over SIP (voip.ms): call screen, texts, contacts, history",

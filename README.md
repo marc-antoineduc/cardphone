@@ -18,13 +18,18 @@ Pillow dessine, `/dev/fb0` affiche, evdev lit le clavier.
 ```
 
 - **baresip** parle SIP avec voip.ms et s'occupe du son (micro, haut-parleur, via PipeWire).
-- **daemon.py** (le service `cardphone.service`) tourne dès l'allumage :
+- **daemon.py** (le service `cardphone@<ton utilisateur>` du paquet, ou `cardphone.service` en développement) tourne dès l'allumage :
   il lance baresip et le relance s'il s'arrête ou si l'adresse IP change (clé Wi-Fi branchée/débranchée),
   écoute ses événements, note l'historique, et **ouvre l'écran d'appel à la sonnerie**.
   Il range aussi les **textos reçus** (baresip lui transmet les `MESSAGE` SIP de voip.ms), **envoie** ceux de
   l'appli (`sms.py`) et **ouvre la conversation** à l'arrivée d'un texto.
 - **app.py** est l'appli : l'icône « CardPhone » de l'écran d'accueil, ou l'écran d'appel ou la conversation
   ouverts par le service.
+
+**Le service** : le store n'accepte que les services *système* qui tournent sous un utilisateur normal.
+Le paquet installe donc un modèle, `cardphone@.service` (`User=%i`), et l'active pour l'utilisateur du lanceur
+(`cardphone@pi`, `cardphone@mcflir1`…). Il retrouve tout seul ta session (`/run/user/<uid>`, PipeWire pour le son).
+`install.sh` (développement) installe plutôt un service utilisateur, `systemctl --user … cardphone`.
 
 baresip n'accepte qu'**une** connexion de commande à la fois (module `ctrl_tcp`) :
 c'est pour ça que l'appli passe par le service (socket Unix `$XDG_RUNTIME_DIR/cardphone.sock`)
@@ -164,20 +169,20 @@ Les captures du store (`screenshots\`, en anglais) viennent de `--lang en`.
 | Symptôme | Où regarder |
 |---|---|
 | « Refusé par le serveur » (Compte SIP) | `401`/`403` : utilisateur ou mot de passe du sous-compte. Retape le mot de passe (`Entrée` → corriger) |
-| « Non connecté » | `journalctl --user -u cardphone -f`, puis `cat ~/.cache/cardphone/baresip.log` (mot de passe ? serveur ?) |
+| « Non connecté » | `journalctl -u 'cardphone@*' -f` (paquet) ou `journalctl --user -u cardphone -f` (développement), puis `cat ~/.cache/cardphone/baresip.log` (mot de passe ? serveur ?) |
 | Ça sonne occupé chez l'appelant | voip.ms : le DID est-il routé vers le bon sous-compte, sur le même serveur ? |
 | Ça ne sonne pas sur le Zero | `python3 ~/cardphone/daemon.py --status` : `registered` doit être `true` |
 | L'écran d'appel n'apparaît pas | une autre appli garde le clavier : quitte-la, l'écran apparaît tant que ça sonne |
 | Son dans un seul sens | la box modifie peut-être le SIP (« SIP ALG ») : la désactiver, ou passer en TLS + SRTP chez voip.ms |
 | L'appelant s'affiche « Numéro masqué » | le numéro est caché par l'appelant (ou voip.ms ne le transmet pas) |
-| Aucun texto reçu | portail voip.ms : SMS activé sur le DID et lié au sous-compte SIP ; `journalctl --user -u cardphone` doit montrer « Texto reçu de … » |
+| Aucun texto reçu | portail voip.ms : SMS activé sur le DID et lié au sous-compte SIP ; le journal du service doit montrer « Texto reçu de … » |
 | Texto « envoyé » mais jamais arrivé | `sms.py -v` : `202` = voip.ms l'a pris. Vérifie le CallerID du sous-compte (= ton DID avec SMS) et le journal SMS du portail |
 | Texto « non envoyé » | le code est dans le bandeau : `401`/`403` = mot de passe ou compte, « pas de réponse » = réseau |
 | Tous les appels sortants refusés (`503`), la réception marche | portail : sous-compte → « Numéro d'identification de l'appelant » doit être « Utiliser un de mes DIDs » avec ton DID choisi, puis « appliquer les changements » |
 | Le nom affiché n'apparaît pas | route Canada du sous-compte sur Value (pas Premium) ; l'autre téléphone affiche-t-il des noms ? A-t-il ton numéro dans ses contacts ? |
 | Le lanceur reste figé après un plantage | `pkill -CONT -f APPLaunch` |
 
-## Limites (version 0.4.0)
+## Limites (version 0.4.1)
 
 - **Pas pour les appels d'urgence** : ne compte pas sur CardPhone pour appeler le 911 (Wi-Fi, batterie,
   adresse non transmise). Chez voip.ms, le service 911 se configure à part, sur le DID.

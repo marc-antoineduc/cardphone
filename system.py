@@ -16,7 +16,17 @@ import signal
 import time
 from pathlib import Path
 
-LAUNCHER_MARKER = b"APPLaunch"  # présent dans la ligne de commande du lanceur
+LAUNCHER_MARKER = b"APPLaunch"  # dans le nom du programme du lanceur : M5CardputerZero-APPLaunch
+
+
+def is_launcher(cmdline):
+    """Le lanceur, c'est le programme dont le *nom* contient « APPLaunch »
+    (/usr/share/APPLaunch/bin/M5CardputerZero-APPLaunch). On ne regarde que le nom du programme,
+    pas son dossier ni ses arguments : les applis installées par paquet vivent aussi dans
+    /usr/share/APPLaunch/, à commencer par le service de CardPhone
+    (python3 /usr/share/APPLaunch/lib/cardphone/daemon.py), qu'il ne faut surtout pas figer."""
+    program = cmdline.split(b"\0", 1)[0]
+    return LAUNCHER_MARKER in program.rsplit(b"/", 1)[-1]
 
 
 def find_launcher_pids():
@@ -29,7 +39,7 @@ def find_launcher_pids():
             cmdline = (entry / "cmdline").read_bytes()
         except OSError:
             continue  # processus disparu entre-temps, ou pas le droit de lire
-        if LAUNCHER_MARKER in cmdline:
+        if is_launcher(cmdline):
             pids.append(int(entry.name))
     return pids
 

@@ -182,7 +182,7 @@ Les captures du store (`screenshots\`, en anglais) viennent de `--lang en`.
 | Le nom affiché n'apparaît pas | route Canada du sous-compte sur Value (pas Premium) ; l'autre téléphone affiche-t-il des noms ? A-t-il ton numéro dans ses contacts ? |
 | Le lanceur reste figé après un plantage | `pkill -CONT -f APPLaunch` |
 
-## Limites (version 0.4.1)
+## Limites (version 0.4.2)
 
 - **Pas pour les appels d'urgence** : ne compte pas sur CardPhone pour appeler le 911 (Wi-Fi, batterie,
   adresse non transmise). Chez voip.ms, le service 911 se configure à part, sur le DID.

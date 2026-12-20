@@ -342,7 +342,7 @@ class SettingsPage(Page):
     title = "Settings"
     ROWS = ["lang", "caller_name", "dnd", "auto_open", "sms_open", "volume", "service", "account"]
     ROW_H = 18
-    VERSION = "0.4.1"
+    VERSION = "0.4.2"
 
     def __init__(self, app):
         super().__init__(app)
